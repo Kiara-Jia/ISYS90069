@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Rate Rehab Monitoring System Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #f3f4f6; }
+
+        /* Device Mockups */
+        .device-phone {
+            width: 375px; height: 812px;
+            background: #fff;
+            border-radius: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 12px solid #1f2937;
+            overflow: hidden;
+            position: relative;
+            margin: 0 auto;
+        }
+        .device-watch {
+            width: 200px; height: 240px;
+            background: #000;
+            border-radius: 32px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+            border: 8px solid #374151;
+            overflow: hidden;
+            position: relative;
+            margin: 0 auto;
+            color: white;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .device-desktop {
+            width: 100%; max-width: 1200px; height: 700px;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin: 0 auto;
+            border: 1px solid #e5e7eb;
+            display: flex;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .heart-pulse { animation: pulse 1s infinite; }
+
+        @keyframes vibrate {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+        .vibrating { animation: vibrate 0.3s infinite; border-color: #ef4444 !important; }
+
+        /* Tabs Transition */
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Color Transitions */
+        .hr-circle { transition: background-color 0.3s ease, border-color 0.3s ease; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+<nav class="bg-indigo-600 text-white p-4 shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex justify-between items-center">
+        <h1 class="text-xl font-bold"><i class="fa-solid fa-heart-pulse mr-2"></i>Cardiac Exercise Rehabilitation Assistant UI Prototype</h1>
+        <div class="flex space-x-2 bg-indigo-800 p-1 rounded-lg">
+            <button onclick="switchTab('mobile')" id="btn-mobile" class="px-4 py-2 rounded-md bg-white text-indigo-600 font-medium transition">Patient App</button>
+            <button onclick="switchTab('watch')" id="btn-watch" class="px-4 py-2 rounded-md hover:bg-indigo-700 font-medium transition">Smart Watch</button>
+            <button onclick="switchTab('desktop')" id="btn-desktop" class="px-4 py-2 rounded-md hover:bg-indigo-700 font-medium transition">Clinician Dashboard</button>
+        </div>
+    </div>
+</nav>
+
+<main class="flex-grow p-8 flex items-center justify-center">
+
+    <!-- 1. Patient Mobile App -->
+    <div id="view-mobile" class="tab-content active w-full">
+        <div class="device-phone flex flex-col bg-slate-50">
+            <!-- Status Bar -->
+            <div class="flex justify-between items-center px-6 py-4 text-xs font-medium text-gray-500">
+                <span>09:41</span>
+                <div class="space-x-1">
+                    <i class="fa-solid fa-signal"></i>
+                    <i class="fa-solid fa-wifi"></i>
+                    <i class="fa-solid fa-battery-full"></i>
+                </div>
+            </div>
+
+            <!-- App Header -->
+            <div class="px-6 pb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Exercise Rehabilitation Assistant</h2>
+            </div>
+
+            <div class="flex-grow overflow-y-auto px-6 space-y-6 pb-20">
+                <!-- Device Status -->
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mr-3">
+                            <i class="fa-brands fa-bluetooth-b"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-gray-800">Smart Watch Pro</h3>
+                            <p class="text-xs text-green-600 font-medium"><i class="fa-solid fa-link mr-1"></i>Connected | Batt 85%</p>
+                        </div>
+                    </div>
+                    <button class="text-indigo-600 text-sm font-medium">Disconnect</button>
+                </div>
+
+                <!-- Today's Plan -->
+                <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-bold text-gray-800">Today's Plan</h3>
+                        <span class="bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded font-medium">In Progress</span>
+                    </div>
+                    <div class="flex items-start space-x-3 mb-2">
+                        <div class="mt-1 text-blue-500"><i class="fa-solid fa-person-walking text-xl"></i></div>
+                        <div>
+                            <p class="font-medium text-gray-800">Moderate Walk</p>
+                            <p class="text-sm text-gray-500">Suggested: 30 mins</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded-lg mt-3 flex justify-between items-center">
+                        <span class="text-xs text-gray-500">Target HR Zone</span>
+                        <span class="text-sm font-bold text-gray-700">110 - 130 bpm</span>
+                    </div>
+                </div>
+
+                <!-- Live HR Ring -->
+                <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm flex flex-col items-center">
+                    <h3 class="font-bold text-gray-800 mb-3 self-start text-sm">Live Monitoring</h3>
+
+                    <div id="mobile-hr-ring" class="hr-circle w-32 h-32 rounded-full border-4 border-green-400 flex flex-col items-center justify-center shadow-inner relative">
+                        <i id="mobile-hr-icon" class="fa-solid fa-heart text-green-500 text-xl mb-1 heart-pulse hr-circle"></i>
+                        <div class="flex items-baseline space-x-0.5">
+                            <span id="mobile-hr-val" class="text-3xl font-black text-gray-800">115</span>
+                            <span class="text-xs font-medium text-gray-500">bpm</span>
+                        </div>
+                        <span id="mobile-status-text" class="text-[10px] font-bold text-green-600 mt-1 hr-circle">On Target - Safe</span>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex w-full justify-between mt-3 text-[10px] text-gray-500 px-2">
+                        <div class="flex items-center"><div class="w-2 h-2 rounded-full bg-green-400 mr-1"></div>Target</div>
+                        <div class="flex items-center"><div class="w-2 h-2 rounded-full bg-yellow-400 mr-1"></div>Warning</div>
+                        <div class="flex items-center"><div class="w-2 h-2 rounded-full bg-red-400 mr-1"></div>Danger</div>
+                    </div>
+                </div>
+
+                <!-- End Workout Button -->
+                <button onclick="toggleModal(true)" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-indigo-700 transition">
+                    End Workout & Record Symptoms
+                </button>
+            </div>
+
+            <!-- Bottom Nav Mockup -->
+            <div class="absolute bottom-0 w-full bg-white border-t border-gray-200 py-4 px-8 flex justify-between items-center">
+                <button onclick="switchPatientView('home')" class="flex flex-col items-center text-indigo-600" id="nav-home">
+                    <i class="fa-solid fa-house"></i>
+                    <span class="text-[10px] mt-1">Home</span>
+                </button>
+                <button onclick="switchPatientView('history')" class="flex flex-col items-center text-gray-400 hover:text-indigo-600 transition" id="nav-history">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="text-[10px] mt-1">History</span>
+                </button>
+            </div>
+
+            <!-- Symptom Modal (Hidden by default) -->
+            <div id="symptom-modal" class="absolute inset-0 bg-gray-900 bg-opacity-50 hidden flex-col justify-end z-50">
+                <div class="bg-white rounded-t-3xl p-6 transform transition-transform">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-lg text-gray-800">Record Current Status</h3>
+                        <button onclick="toggleModal(false)" class="text-gray-400"><i class="fa-solid fa-xmark text-xl"></i></button>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Please log how you felt during this workout for clinician review.</p>
+
+                    <div class="grid grid-cols-2 gap-3 mb-4">
+                        <label class="border border-gray-200 rounded-lg p-3 flex items-center space-x-2 text-xs font-medium text-gray-700 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500"> <span>Chest Pain</span>
+                        </label>
+                        <label class="border border-gray-200 rounded-lg p-3 flex items-center space-x-2 text-xs font-medium text-gray-700 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500"> <span>Short Breath</span>
+                        </label>
+                        <label class="border border-gray-200 rounded-lg p-3 flex items-center space-x-2 text-xs font-medium text-gray-700 cursor-pointer hover:bg-gray-50">
+                            <input type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500"> <span>Dizziness</span>
+                        </label>
+                        <label class="border border-green-200 bg-green-50 rounded-lg p-3 flex items-center space-x-2 text-xs font-medium text-green-700 cursor-pointer">
+                            <input type="checkbox" checked class="rounded text-green-600 focus:ring-green-500"> <span>No Discomfort</span>
+                        </label>
+                    </div>
+                    <textarea class="w-full border border-gray-200 rounded-lg p-3 text-sm focus:ring-indigo-500 focus:border-indigo-500 mb-4" rows="2" placeholder="Other notes..."></textarea>
+
+                    <button onclick="toggleModal(false)" class="w-full bg-indigo-600 text-white font-bold py-3 rounded-xl">Submit & Check-in</button>
+                </div>
+            </div>
+
+            <!-- Patient History View (Hidden by default) -->
+            <div id="patient-history-view" class="absolute inset-0 bg-slate-50 hidden flex-col z-40 pb-20">
+                <!-- Header -->
+                <div class="px-6 py-4 bg-white border-b border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <button onclick="switchPatientView('home')" class="text-gray-400 mr-3">
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        <h2 class="text-xl font-bold text-gray-800">Exercise History</h2>
+                    </div>
+                    <span class="text-xs text-gray-500">Past Records</span>
+                </div>
+
+                <!-- History List -->
+                <div class="flex-grow overflow-y-auto px-6 py-4 space-y-4">
+                    <!-- History Item 1 -->
+                    <div onclick="showPatientDetail(1)" class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-person-walking"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Brisk Walking</h4>
+                                    <p class="text-xs text-gray-500">May 18, 2026 - Morning</p>
+                                </div>
+                            </div>
+                            <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Duration</p>
+                                <p class="text-sm font-bold text-gray-800">30 min</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Avg HR</p>
+                                <p class="text-sm font-bold text-indigo-600">118 bpm</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Target Time</p>
+                                <p class="text-sm font-bold text-green-600">72%</p>
+                            </div>
+                        </div>
+                        <button class="w-full mt-3 bg-indigo-50 text-indigo-600 font-medium py-2 rounded-lg text-sm hover:bg-indigo-100 transition">
+                            View Details <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- History Item 2 -->
+                    <div onclick="showPatientDetail(2)" class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-person-running"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Light Jogging</h4>
+                                    <p class="text-xs text-gray-500">May 17, 2026 - Afternoon</p>
+                                </div>
+                            </div>
+                            <span class="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full font-medium">Partial</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Duration</p>
+                                <p class="text-sm font-bold text-gray-800">15 min</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Avg HR</p>
+                                <p class="text-sm font-bold text-orange-600">132 bpm</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Target Time</p>
+                                <p class="text-sm font-bold text-yellow-600">55%</p>
+                            </div>
+                        </div>
+                        <button class="w-full mt-3 bg-indigo-50 text-indigo-600 font-medium py-2 rounded-lg text-sm hover:bg-indigo-100 transition">
+                            View Details <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- History Item 3 -->
+                    <div onclick="showPatientDetail(3)" class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-heart-pulse"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Cardio Training</h4>
+                                    <p class="text-xs text-gray-500">May 16, 2026 - Evening</p>
+                                </div>
+                            </div>
+                            <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Duration</p>
+                                <p class="text-sm font-bold text-gray-800">45 min</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Avg HR</p>
+                                <p class="text-sm font-bold text-indigo-600">122 bpm</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Target Time</p>
+                                <p class="text-sm font-bold text-green-600">78%</p>
+                            </div>
+                        </div>
+                        <button class="w-full mt-3 bg-indigo-50 text-indigo-600 font-medium py-2 rounded-lg text-sm hover:bg-indigo-100 transition">
+                            View Details <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- History Item 4 -->
+                    <div onclick="showPatientDetail(5)" class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-water"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Swimming</h4>
+                                    <p class="text-xs text-gray-500">May 15, 2026 - Afternoon</p>
+                                </div>
+                            </div>
+                            <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Duration</p>
+                                <p class="text-sm font-bold text-gray-800">35 min</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Avg HR</p>
+                                <p class="text-sm font-bold text-indigo-600">115 bpm</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-2">
+                                <p class="text-[10px] text-gray-500">Target Time</p>
+                                <p class="text-sm font-bold text-green-600">80%</p>
+                            </div>
+                        </div>
+                        <button class="w-full mt-3 bg-indigo-50 text-indigo-600 font-medium py-2 rounded-lg text-sm hover:bg-indigo-100 transition">
+                            View Details <i class="fa-solid fa-chevron-right ml-1"></i>
+                        </button>
+                    </div>
+
+                    <!-- History Item 5 (Missed) -->
+                    <div onclick="showPatientDetail(4)" class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm cursor-pointer hover:shadow-md transition">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-gray-200 text-gray-500 rounded-full flex items-center justify-center mr-3">
+                                    <i class="fa-solid fa-bicycle"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">Stationary Cycling</h4>
+                                    <p class="text-xs text-gray-500">May 14, 2026 - Morning</p>
+                                </div>
+                            </div>
+                            <span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full font-medium">Missed</span>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-3 text-center">
+                            <p class="text-sm text-red-600 font-medium"><i class="fa-solid fa-calendar-xmark mr-1"></i>Workout was not completed</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient Detail View (Hidden by default) -->
+            <div id="patient-detail-view" class="absolute inset-0 bg-slate-50 hidden flex-col z-40 pb-20">
+                <!-- Header -->
+                <div class="px-6 py-4 bg-white border-b border-gray-200 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <button onclick="switchPatientView('history')" class="text-gray-400 mr-3">
+                            <i class="fa-solid fa-arrow-left"></i>
+                        </button>
+                        <h2 class="text-lg font-bold text-gray-800" id="patient-detail-title">Exercise Details</h2>
+                    </div>
+                </div>
+
+                <!-- Detail Content -->
+                <div class="flex-grow overflow-y-auto px-6 py-4 space-y-4">
+                    <!-- Summary Cards -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm text-center">
+                            <p class="text-[10px] text-gray-500 mb-1">Duration</p>
+                            <p class="text-xl font-black text-gray-800" id="patient-detail-duration">30 min</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm text-center">
+                            <p class="text-[10px] text-gray-500 mb-1">Avg HR</p>
+                            <p class="text-xl font-black text-indigo-600" id="patient-detail-avg-hr">118 bpm</p>
+                        </div>
+                    </div>
+
+                    <!-- HR Chart -->
+                    <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm">
+                        <h4 class="font-bold text-gray-800 mb-3 text-sm">Heart Rate Over Time</h4>
+                        <div class="h-52">
+                            <canvas id="patient-hr-chart"></canvas>
+                        </div>
+                        <div class="flex justify-center space-x-6 mt-3 text-xs">
+                            <span class="flex items-center"><div class="w-3 h-3 rounded-full bg-green-400 mr-1"></div>Target</span>
+                            <span class="flex items-center"><div class="w-3 h-3 rounded-full bg-red-400 mr-1"></div>Danger</span>
+                        </div>
+                    </div>
+
+                    <!-- Statistics -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-green-50 rounded-xl p-4 border border-green-100 text-center">
+                            <p class="text-[10px] text-green-600 mb-1">Min HR</p>
+                            <p class="text-lg font-black text-green-600" id="patient-detail-min-hr">95</p>
+                        </div>
+                        <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-100 text-center">
+                            <p class="text-[10px] text-indigo-600 mb-1">Max HR</p>
+                            <p class="text-lg font-black text-indigo-600" id="patient-detail-max-hr">142</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-green-50 rounded-xl p-4 border border-green-100 text-center">
+                            <p class="text-[10px] text-green-600 mb-1">Time in Target</p>
+                            <p class="text-lg font-black text-green-600" id="patient-detail-time-target">72%</p>
+                        </div>
+                        <div class="bg-red-50 rounded-xl p-4 border border-red-100 text-center">
+                            <p class="text-[10px] text-red-600 mb-1">Exceedances</p>
+                            <p class="text-lg font-black text-red-600" id="patient-detail-exceedances">2</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Smart Watch Wearable -->
+    <div id="view-watch" class="tab-content w-full">
+        <div class="text-center mb-6">
+            <p class="text-gray-500 text-sm"></p>
+        </div>
+        <div id="watch-device" class="device-watch hr-circle transition-all">
+            <!-- Top Icons -->
+            <div class="absolute top-3 w-full flex justify-between px-4 text-[10px] text-gray-400">
+                <i class="fa-solid fa-person-running text-blue-400"></i>
+                <span>10:42</span>
+            </div>
+
+            <!-- Vibration Alert UI (Hidden by default) -->
+            <div id="watch-alert" class="absolute top-8 bg-red-600 text-white text-xs px-2 py-1 rounded-full font-bold hidden items-center hr-circle">
+                <i class="fa-solid fa-wave-square mr-1"></i> ALERT!
+            </div>
+
+            <!-- Core Data -->
+            <i id="watch-hr-icon" class="fa-solid fa-heart text-green-500 text-4xl mb-2 heart-pulse hr-circle"></i>
+            <div id="watch-hr-val" class="text-6xl font-black tracking-tighter hr-circle text-green-400">115</div>
+            <div class="text-sm text-gray-400 font-medium">BPM</div>
+
+            <!-- Progress Bar -->
+            <div class="absolute bottom-4 w-2/3 h-1 bg-gray-800 rounded-full overflow-hidden">
+                <div class="h-full bg-blue-500 w-1/2"></div>
+            </div>
+        </div>
+
+        <!-- Emergency Alert Modal for Smart Watch -->
+        <div id="watch-emergency-modal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center">
+            <div class="bg-white rounded-2xl p-6 mx-4 max-w-sm w-full text-center shadow-2xl">
+                <!-- Warning Icon -->
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-heart-circle-exclamation text-red-500 text-3xl"></i>
+                </div>
+                
+                <!-- Title -->
+                <h3 class="text-xl font-bold text-gray-800 mb-2">High Heart Rate Alert</h3>
+                
+                <!-- Message -->
+                <p class="text-gray-600 mb-2">Your heart rate is too high</p>
+                <p class="text-red-600 font-bold text-lg mb-6">Please reduce your exercise intensity</p>
+                
+                <!-- Question -->
+                <p class="text-gray-700 mb-6 font-medium">Do you need emergency rescue?</p>
+                
+                <!-- Buttons -->
+                <div class="space-y-3">
+                    <!-- Green Button - I feel good -->
+                    <button onclick="handleEmergencyResponse('feelGood')" class="w-full py-3 px-4 bg-green-500 hover:bg-green-600 text-white font-bold rounded-xl transition flex items-center justify-center">
+                        <i class="fa-solid fa-thumbs-up mr-2"></i>
+                        I feel good!
+                    </button>
+                    
+                    <!-- Red Button - Request emergency rescue -->
+                    <button onclick="handleEmergencyResponse('emergency')" class="w-full py-3 px-4 bg-red-500 hover:bg-red-600 text-white font-bold rounded-xl transition flex items-center justify-center">
+                        <i class="fa-solid fa-kit-medical mr-2"></i>
+                        Please request emergency rescue!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Clinician Dashboard -->
+    <div id="view-desktop" class="tab-content w-full">
+        <div class="device-desktop">
+            <!-- Sidebar -->
+            <div class="w-64 bg-gray-900 text-white flex flex-col">
+                <div class="p-6 text-xl font-bold border-b border-gray-800 flex items-center">
+                    <i class="fa-solid fa-staff-snake text-indigo-400 mr-2 text-2xl"></i> Clinician Portal
+                </div>
+                <nav class="flex-grow p-4 space-y-2">
+                    <a href="#" onclick="switchDashboardView('patients')" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg"><i class="fa-solid fa-users mr-3"></i>Patients</a>
+                    <a href="#" onclick="switchDashboardView('stats')" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg" id="nav-global-stats"><i class="fa-solid fa-chart-line mr-3"></i>Patient Data</a>
+                    <a href="#" class="block px-4 py-3 text-gray-400 hover:bg-gray-800 rounded-lg flex justify-between items-center">
+                        <div><i class="fa-solid fa-bell mr-3"></i>Alerts</div>
+                        <span class="bg-red-500 text-white text-xs px-2 py-1 rounded-full">3</span>
+                    </a>
+                </nav>
+                <div class="p-4 border-t border-gray-800 flex items-center">
+                    <img src="https://ui-avatars.com/api/?name=Dr+Wang&background=c7d2fe&color=3730a3" class="w-8 h-8 rounded-full mr-3" alt="Dr Wang">
+                    <span class="text-sm font-medium">Dr. Wang</span>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="flex-grow bg-slate-50 flex flex-col h-full overflow-hidden">
+                <!-- Top Bar -->
+                <div class="bg-white border-b border-gray-200 p-4 flex justify-between items-center">
+                    <div class="relative w-64">
+                        <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400"></i>
+                        <input type="text" placeholder="Search patient name/ID..." class="w-full bg-gray-100 border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div class="text-sm text-gray-500">Last Synced: Just now</div>
+                </div>
+
+                <!-- Patients View (Default) -->
+                <div id="dashboard-patients-view" class="dashboard-view p-6 overflow-y-auto flex-grow flex space-x-6">
+
+                    <!-- Left Col: Patient Data -->
+                    <div class="flex-grow space-y-6">
+                        <!-- Patient Profile -->
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex justify-between items-center">
+                            <div class="flex items-center">
+                                <img src="https://ui-avatars.com/api/?name=John+Doe&background=e0e7ff&color=4f46e5" class="w-12 h-12 rounded-full mr-4">
+                                <div>
+                                    <h2 class="text-xl font-bold text-gray-800">John Doe <span class="text-sm font-normal text-gray-500 ml-2">Male | 58 | Post-CHD Rehab</span></h2>
+                                    <p class="text-sm text-gray-500 mt-1">Target HR: 110-130 bpm | Recent: Daily walk 30m</p>
+                                </div>
+                            </div>
+                            <button onclick="switchToNewPlan()" class="border border-indigo-600 text-indigo-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-50">Adjust Plan</button>
+                        </div>
+
+                        <!-- Core Metrics -->
+                        <div class="grid grid-cols-4 gap-4">
+                            <!-- Completion Rate -->
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">7-Day Completion</p>
+                                <div class="flex items-end space-x-2">
+                                    <span class="text-2xl font-black text-gray-800">85</span><span class="text-sm text-gray-500 mb-1">%</span>
+                                </div>
+                                <div class="w-full bg-gray-200 h-1.5 rounded-full mt-3"><div class="bg-green-500 h-1.5 rounded-full" style="width: 85%"></div></div>
+                            </div>
+                            <!-- Target HR Ratio -->
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Time in Target HR</p>
+                                <div class="flex items-end space-x-2">
+                                    <span class="text-2xl font-black text-gray-800">72</span><span class="text-sm text-gray-500 mb-1">%</span>
+                                </div>
+                                <p class="text-xs text-green-600 mt-2 font-medium"><i class="fa-solid fa-arrow-up mr-1"></i>Up 5% from last week</p>
+                            </div>
+                            <!-- Over Limit Count -->
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-100 shadow-sm">
+                                <p class="text-red-600 text-xs mb-1 font-medium">HR Exceedances</p>
+                                <div class="flex items-end space-x-2">
+                                    <span class="text-2xl font-black text-red-600">3</span><span class="text-sm text-red-500 mb-1">times</span>
+                                </div>
+                                <p class="text-xs text-red-500 mt-2 font-medium cursor-pointer hover:underline">Click for details</p>
+                            </div>
+                            <!-- Missed Days -->
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Missed Workouts</p>
+                                <div class="flex items-end space-x-2">
+                                    <span class="text-2xl font-black text-gray-800">1</span><span class="text-sm text-gray-500 mb-1">day</span>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-2">Reason: Reported sick</p>
+                            </div>
+                        </div>
+
+                        <!-- Chart Area with Chart.js -->
+                        <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm h-64 flex flex-col">
+                            <h3 class="font-bold text-gray-800 mb-3 text-sm">Today's HR Trend (Simulated)</h3>
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="flex space-x-3 text-[10px]">
+                                    <span class="flex items-center"><div class="w-2 h-2 rounded-full bg-green-400 mr-1"></div>Target</span>
+                                    <span class="flex items-center"><div class="w-2 h-2 rounded-full bg-yellow-400 mr-1"></div>Warning</span>
+                                    <span class="flex items-center"><div class="w-2 h-2 rounded-full bg-red-400 mr-1"></div>Danger</span>
+                                </div>
+                            </div>
+                            <div class="flex-grow">
+                                <canvas id="dashboard-hr-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Col: Automated Alerts -->
+                    <div class="w-72 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col">
+                        <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800 text-sm">Alerts</h3>
+                            <span class="bg-red-100 text-red-600 text-xs px-2 py-0.5 rounded-full font-bold">New</span>
+                        </div>
+                        <div class="p-4 space-y-4 overflow-y-auto flex-grow">
+                            <!-- Alert 1 -->
+                            <div class="bg-red-50 border-l-4 border-red-500 p-3 rounded-r-lg">
+                                <div class="flex justify-between items-start mb-1">
+                                    <span class="text-xs font-bold text-red-700">HR Limit Warning</span>
+                                    <span class="text-[10px] text-red-400">10m ago</span>
+                                </div>
+                                <p class="text-xs text-red-600 mb-2">Patient <b>Jane Smith</b> reached 155 bpm, over safe limit for 1 min.</p>
+                                <button class="text-[10px] bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200">Mark Resolved</button>
+                            </div>
+                            <!-- Alert 2 -->
+                            <div class="bg-yellow-50 border-l-4 border-yellow-500 p-3 rounded-r-lg">
+                                <div class="flex justify-between items-start mb-1">
+                                    <span class="text-xs font-bold text-yellow-700">Consecutive Misses</span>
+                                    <span class="text-[10px] text-yellow-500">2h ago</span>
+                                </div>
+                                <p class="text-xs text-yellow-600">Patient <b>Bob Johnson</b> missed rehab plan for 3 straight days.</p>
+                                <button class="text-[10px] bg-yellow-100 text-yellow-700 px-2 py-1 rounded hover:bg-yellow-200">Call Patient</button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Global Stats View (Exercise Plans List) -->
+                <div id="dashboard-stats-view" class="dashboard-view hidden p-6 overflow-y-auto flex-grow">
+                    <div class="max-w-5xl mx-auto">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800">Exercise Rehabilitation Data</h2>
+                                <p class="text-sm text-gray-500 mt-1">Patient exercise rehabilitation overview</p>
+                            </div>
+                            <button onclick="switchDashboardView('patients')" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm flex items-center">
+                                <i class="fa-solid fa-arrow-left mr-2"></i>Back to Patient
+                            </button>
+                        </div>
+
+                        <!-- Summary Cards -->
+                        <div class="grid grid-cols-4 gap-4 mb-6">
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Total Patients</p>
+                                <span class="text-2xl font-black text-gray-800">24</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Active Plans</p>
+                                <span class="text-2xl font-black text-gray-800">18</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Avg Completion</p>
+                                <span class="text-2xl font-black text-gray-800">78%</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Alerts Today</p>
+                                <span class="text-2xl font-black text-red-600">3</span>
+                            </div>
+                        </div>
+
+                        <!-- Exercise Plans List -->
+                        <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                            <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                                <h3 class="font-bold text-gray-800">Exercise Plans</h3>
+                                <span class="text-sm text-gray-500">Select a plan to view heart rate details</span>
+                            </div>
+                            <div class="divide-y divide-gray-100" id="exercise-plans-list">
+                                <!-- Plan 1 -->
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition cursor-pointer" onclick="showPlanDetail(1)">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mr-4">
+                                            <i class="fa-solid fa-person-walking"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-800">Brisk Walking - Morning Session</h4>
+                                            <p class="text-sm text-gray-500">Patient: John Doe | Duration: 30 min | Date: May 18, 2026</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                                            View HR Chart <i class="fa-solid fa-chart-line ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Plan 2 -->
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition cursor-pointer" onclick="showPlanDetail(2)">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center mr-4">
+                                            <i class="fa-solid fa-person-running"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-800">Light Jogging - Afternoon Session</h4>
+                                            <p class="text-sm text-gray-500">Patient: Jane Smith | Duration: 20 min | Date: May 17, 2026</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <span class="bg-yellow-100 text-yellow-700 text-xs px-2 py-1 rounded-full font-medium">In Progress</span>
+                                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                                            View HR Chart <i class="fa-solid fa-chart-line ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Plan 3 -->
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition cursor-pointer" onclick="showPlanDetail(3)">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mr-4">
+                                            <i class="fa-solid fa-heart-pulse"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-800">Cardio Training - Evening Session</h4>
+                                            <p class="text-sm text-gray-500">Patient: Bob Johnson | Duration: 45 min | Date: May 17, 2026</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                                            View HR Chart <i class="fa-solid fa-chart-line ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Plan 4 -->
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition cursor-pointer" onclick="showPlanDetail(4)">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center mr-4">
+                                            <i class="fa-solid fa-bicycle"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-800">Stationary Cycling - Morning</h4>
+                                            <p class="text-sm text-gray-500">Patient: Alice Wang | Duration: 25 min | Date: May 16, 2026</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <span class="bg-red-100 text-red-700 text-xs px-2 py-1 rounded-full font-medium">Missed</span>
+                                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                                            View HR Chart <i class="fa-solid fa-chart-line ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <!-- Plan 5 -->
+                                <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition cursor-pointer" onclick="showPlanDetail(5)">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-teal-100 text-teal-600 rounded-full flex items-center justify-center mr-4">
+                                            <i class="fa-solid fa-water"></i>
+                                        </div>
+                                        <div>
+                                            <h4 class="font-medium text-gray-800">Swimming - Afternoon Session</h4>
+                                            <p class="text-sm text-gray-500">Patient: Charlie Chen | Duration: 35 min | Date: May 16, 2026</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-medium">Completed</span>
+                                        <button class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700 transition">
+                                            View HR Chart <i class="fa-solid fa-chart-line ml-1"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plan Detail View (HR Chart) -->
+                <div id="dashboard-detail-view" class="dashboard-view hidden p-6 overflow-y-auto flex-grow">
+                    <div class="max-w-5xl mx-auto">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800" id="detail-plan-title">Exercise Plan Details</h2>
+                                <p class="text-sm text-gray-500 mt-1" id="detail-plan-info">Heart rate monitoring during exercise</p>
+                            </div>
+                            <button onclick="switchDashboardView('stats')" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm flex items-center">
+                                <i class="fa-solid fa-arrow-left mr-2"></i>Back to Plans
+                            </button>
+                        </div>
+
+                        <!-- Plan Summary -->
+                        <div class="grid grid-cols-4 gap-4 mb-6">
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Patient</p>
+                                <span class="text-lg font-bold text-gray-800" id="detail-patient">John Doe</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Exercise Type</p>
+                                <span class="text-lg font-bold text-gray-800" id="detail-type">Brisk Walking</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Duration</p>
+                                <span class="text-lg font-bold text-gray-800" id="detail-duration">30 min</span>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+                                <p class="text-gray-500 text-xs mb-1 font-medium">Avg HR</p>
+                                <span class="text-lg font-bold text-indigo-600" id="detail-avg-hr">118 bpm</span>
+                            </div>
+                        </div>
+
+                        <!-- HR Chart -->
+                        <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <h3 class="font-bold text-gray-800">Heart Rate Over Time</h3>
+                                <div class="flex space-x-4 text-xs">
+                                    <span class="flex items-center"><div class="w-3 h-3 rounded-full bg-green-400 mr-1"></div>Target (110-130)</span>
+                                    <span class="flex items-center"><div class="w-3 h-3 rounded-full bg-yellow-400 mr-1"></div>Warning</span>
+                                    <span class="flex items-center"><div class="w-3 h-3 rounded-full bg-red-400 mr-1"></div>Danger</span>
+                                </div>
+                            </div>
+                            <div class="h-80">
+                                <canvas id="hr-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- HR Statistics -->
+                        <div class="grid grid-cols-4 gap-4 mt-6">
+                            <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                                <p class="text-green-600 text-xs mb-1 font-medium">Min HR</p>
+                                <span class="text-2xl font-black text-green-600" id="detail-min-hr">95</span>
+                            </div>
+                            <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+                                <p class="text-indigo-600 text-xs mb-1 font-medium">Max HR</p>
+                                <span class="text-2xl font-black text-indigo-600" id="detail-max-hr">142</span>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-xl border border-green-100">
+                                <p class="text-green-600 text-xs mb-1 font-medium">Time in Target</p>
+                                <span class="text-2xl font-black text-green-600" id="detail-time-target">72%</span>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-xl border border-red-100">
+                                <p class="text-red-600 text-xs mb-1 font-medium">Exceedances</p>
+                                <span class="text-2xl font-black text-red-600" id="detail-exceedances">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- New Plan View (Adjust Plan) -->
+                <div id="dashboard-newplan-view" class="dashboard-view hidden p-6 overflow-y-auto flex-grow">
+                    <div class="max-w-5xl mx-auto">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800">Create/Adjust Exercise Plan</h2>
+                                <p class="text-sm text-gray-500 mt-1">Configure patient safety parameters and exercise schedule</p>
+                            </div>
+                            <button onclick="switchDashboardView('patients')" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm flex items-center">
+                                <i class="fa-solid fa-arrow-left mr-2"></i>Back to Patient
+                            </button>
+                        </div>
+
+                        <!-- Patient Info Card -->
+                        <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-6 flex items-center">
+                            <img src="https://ui-avatars.com/api/?name=John+Doe&background=e0e7ff&color=4f46e5" class="w-12 h-12 rounded-full mr-4">
+                            <div>
+                                <h3 class="font-bold text-gray-800">John Doe</h3>
+                                <p class="text-sm text-gray-500">Male | 58 | Post-CHD Rehab</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-6">
+                            <!-- Left Column: Safety HR Settings -->
+                            <div class="col-span-1 space-y-6">
+                                <!-- Safety Heart Rate Range -->
+                                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                                    <h3 class="font-bold text-gray-800 mb-4 flex items-center">
+                                        <i class="fa-solid fa-heart-pulse text-indigo-600 mr-2"></i>
+                                        Safety Heart Rate Range
+                                    </h3>
+                                    
+                                    <div class="space-y-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Minimum Safe Heart Rate (bpm)</label>
+                                            <input type="number" id="hr-min-input" value="110" min="60" max="150" 
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                                            <p class="text-xs text-gray-500 mt-1">Patient will be alerted if HR drops below this value</p>
+                                        </div>
+                                        
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Maximum Safe Heart Rate (bpm)</label>
+                                            <input type="number" id="hr-max-input" value="130" min="80" max="180" 
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                                            <p class="text-xs text-gray-500 mt-1">Patient will be alerted if HR exceeds this value</p>
+                                        </div>
+
+                                        <!-- Current HR Display -->
+                                        <div class="bg-gray-50 p-4 rounded-lg mt-4">
+                                            <p class="text-xs text-gray-500 mb-2">Current Target Zone</p>
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-2xl font-black text-indigo-600" id="display-hr-range">110 - 130</span>
+                                                <span class="text-sm text-gray-500">bpm</span>
+                                            </div>
+                                            <div class="w-full bg-gray-200 h-2 rounded-full mt-3 overflow-hidden">
+                                                <div class="h-full bg-gradient-to-r from-green-400 via-green-500 to-red-500 rounded-full" style="width: 100%"></div>
+                                            </div>
+                                            <div class="flex justify-between text-[10px] text-gray-400 mt-1">
+                                                <span>60</span>
+                                                <span>170</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Middle & Right Column: Exercise Plans -->
+                            <div class="col-span-2 space-y-6">
+                                <!-- Existing Plans -->
+                                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                                    <h3 class="font-bold text-gray-800 mb-4 flex items-center">
+                                        <i class="fa-solid fa-list-check text-indigo-600 mr-2"></i>
+                                        Current Exercise Plans
+                                    </h3>
+                                    
+                                    <div id="current-plans-list" class="space-y-3">
+                                        <!-- Plan Item 1 -->
+                                        <div class="border border-gray-200 rounded-lg p-4 hover:border-indigo-300 transition">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <h4 class="font-medium text-gray-800">Morning Walk</h4>
+                                                    <p class="text-sm text-gray-500 mt-1">30 minutes | Monday, Wednesday, Friday</p>
+                                                    <p class="text-xs text-gray-400 mt-1">Brisk walking at moderate pace</p>
+                                                </div>
+                                                <div class="flex items-center space-x-2">
+                                                    <button class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Edit</button>
+                                                    <button class="text-red-500 hover:text-red-700 text-sm font-medium">Delete</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Plan Item 2 -->
+                                        <div class="border border-gray-200 rounded-lg p-4 hover:border-indigo-300 transition">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <h4 class="font-medium text-gray-800">Evening Stretch</h4>
+                                                    <p class="text-sm text-gray-500 mt-1">15 minutes | Tuesday, Thursday</p>
+                                                    <p class="text-xs text-gray-400 mt-1">Light stretching and breathing exercises</p>
+                                                </div>
+                                                <div class="flex items-center space-x-2">
+                                                    <button class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Edit</button>
+                                                    <button class="text-red-500 hover:text-red-700 text-sm font-medium">Delete</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Empty State -->
+                                    <div id="no-plans-message" class="hidden text-center py-8">
+                                        <i class="fa-solid fa-calendar-xmark text-4xl text-gray-300 mb-3"></i>
+                                        <p class="text-gray-500">No exercise plans configured</p>
+                                        <p class="text-sm text-gray-400">Add a new plan below to get started</p>
+                                    </div>
+                                </div>
+
+                                <!-- Add New Plan Form -->
+                                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                                    <h3 class="font-bold text-gray-800 mb-4 flex items-center">
+                                        <i class="fa-solid fa-plus-circle text-indigo-600 mr-2"></i>
+                                        Add New Exercise Plan
+                                    </h3>
+
+                                    <div class="space-y-4">
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-2">Plan Name *</label>
+                                                <input type="text" id="plan-name-input" placeholder="e.g., Morning Walk" 
+                                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                                            </div>
+                                            <div>
+                                                <label class="block text-sm font-medium text-gray-700 mb-2">Duration (minutes) *</label>
+                                                <input type="number" id="plan-duration-input" placeholder="30" min="5" max="120" 
+                                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Exercise Days *</label>
+                                            <div class="flex flex-wrap gap-2">
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Monday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Monday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Tuesday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Tuesday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Wednesday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Wednesday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Thursday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Thursday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Friday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Friday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Saturday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Saturday</span>
+                                                </label>
+                                                <label class="flex items-center space-x-2 px-4 py-2 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                                    <input type="checkbox" name="exercise-day" value="Sunday" class="rounded text-indigo-600 focus:ring-indigo-500">
+                                                    <span class="text-sm">Sunday</span>
+                                                </label>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                            <textarea id="plan-desc-input" rows="3" placeholder="Describe the exercise routine, intensity level, any special instructions..."
+                                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition resize-none"></textarea>
+                                        </div>
+
+                                        <div class="flex justify-end space-x-3 pt-2">
+                                            <button onclick="clearPlanForm()" class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">
+                                                Clear
+                                            </button>
+                                            <button onclick="addExercisePlan()" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition flex items-center">
+                                                <i class="fa-solid fa-plus mr-2"></i>
+                                                Add Plan
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="mt-6 pt-6 border-t border-gray-200 flex justify-between items-center">
+                            <div class="text-sm text-gray-500">
+                                <i class="fa-solid fa-circle-info mr-1"></i>
+                                Changes will be saved and synced to patient's device
+                            </div>
+                            <div class="flex space-x-3">
+                                <button onclick="switchDashboardView('patients')" class="px-6 py-3 border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition">
+                                    Cancel
+                                </button>
+                                <button onclick="savePatientPlan()" class="px-8 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition flex items-center">
+                                    <i class="fa-solid fa-check mr-2"></i>
+                                    Save All Changes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Right Side HR Controller (only for Patient & Watch views) -->
+<div id="hr-controller" class="fixed right-4 top-1/2 transform -translate-y-1/2 bg-white border border-gray-200 rounded-2xl p-3 shadow-lg z-50 hidden">
+    <div class="flex flex-col items-center">
+        <div class="text-center mb-2">
+            <i class="fa-solid fa-heart text-red-500 text-lg mb-1 heart-pulse"></i>
+            <span class="text-xs text-gray-500 block">HR Control</span>
+        </div>
+        <div class="w-16 text-center mb-3 bg-indigo-50 rounded-lg py-2">
+            <span id="controller-val" class="text-lg font-black text-indigo-600">115</span>
+            <span class="text-[10px] text-gray-500 block">bpm</span>
+        </div>
+        <div class="relative h-48 w-6 flex items-center justify-center">
+            <span class="absolute -top-1 text-[9px] text-gray-400">170</span>
+            <input type="range" id="hr-slider" min="60" max="170" value="115" class="absolute w-48 h-6 appearance-none bg-transparent cursor-pointer accent-indigo-600 transform -rotate-90 origin-center" style="writing-mode: horizontal-tb;">
+            <span class="absolute -bottom-1 text-[9px] text-gray-400">60</span>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Custom vertical slider styling */
+    #hr-slider::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        background: linear-gradient(to right, #d1d5db, #6366f1);
+        border-radius: 3px;
+    }
+    #hr-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        background: white;
+        border: 2px solid #6366f1;
+        border-radius: 50%;
+        margin-top: -6px;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    #hr-slider::-moz-range-track {
+        width: 100%;
+        height: 6px;
+        background: linear-gradient(to right, #d1d5db, #6366f1);
+        border-radius: 3px;
+    }
+    #hr-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        background: white;
+        border: 2px solid #6366f1;
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+</style>
+
+<!-- Interaction Logic -->
+<script>
+    // Target Zones (Based on User Stories)
+    const TARGET_MIN = 110;
+    const TARGET_MAX = 130;
+    const WARNING_MAX = 140;
+
+    // Chart instances
+    let hrChartInstance = null;
+    let dashboardHrChartInstance = null;
+
+    // Dashboard HR data (simulated live data)
+    let dashboardHrData = [85, 88, 92, 95, 98, 102, 105, 108, 110, 112, 115, 112, 108, 105, 102, 100, 98, 102, 105, 108];
+    let dashboardTimeLabels = ['0m', '1m', '2m', '3m', '4m', '5m', '6m', '7m', '8m', '9m', '10m', '11m', '12m', '13m', '14m', '15m', '16m', '17m', '18m', '19m'];
+
+    // Plan data (simulated)
+    const planData = {
+        1: {
+            title: "Brisk Walking - Morning Session",
+            patient: "John Doe",
+            type: "Brisk Walking",
+            duration: "30 min",
+            date: "May 18, 2026",
+            avgHr: "118 bpm",
+            minHr: "95",
+            maxHr: "142",
+            timeTarget: "72%",
+            exceedances: "2",
+            hrData: [78, 82, 88, 95, 102, 108, 115, 120, 125, 128, 130, 125, 118, 112, 105, 98, 92, 88, 85, 82]
+        },
+        2: {
+            title: "Light Jogging - Afternoon Session",
+            patient: "Jane Smith",
+            type: "Light Jogging",
+            duration: "20 min",
+            date: "May 17, 2026",
+            avgHr: "125 bpm",
+            minHr: "88",
+            maxHr: "155",
+            timeTarget: "65%",
+            exceedances: "4",
+            hrData: [72, 78, 85, 92, 100, 110, 120, 128, 135, 142, 148, 155, 150, 140, 130, 120, 108, 95, 85, 78]
+        },
+        3: {
+            title: "Cardio Training - Evening Session",
+            patient: "Bob Johnson",
+            type: "Cardio Training",
+            duration: "45 min",
+            date: "May 17, 2026",
+            avgHr: "122 bpm",
+            minHr: "82",
+            maxHr: "148",
+            timeTarget: "78%",
+            exceedances: "1",
+            hrData: [75, 80, 88, 95, 105, 115, 122, 128, 135, 140, 145, 148, 142, 135, 128, 120, 112, 102, 92, 85]
+        },
+        4: {
+            title: "Stationary Cycling - Morning",
+            patient: "Alice Wang",
+            type: "Stationary Cycling",
+            duration: "25 min",
+            date: "May 16, 2026",
+            avgHr: "N/A",
+            minHr: "N/A",
+            maxHr: "N/A",
+            timeTarget: "N/A",
+            exceedances: "N/A",
+            hrData: []
+        },
+        5: {
+            title: "Swimming - Afternoon Session",
+            patient: "Charlie Chen",
+            type: "Swimming",
+            duration: "35 min",
+            date: "May 16, 2026",
+            avgHr: "115 bpm",
+            minHr: "78",
+            maxHr: "138",
+            timeTarget: "80%",
+            exceedances: "1",
+            hrData: [68, 72, 78, 85, 92, 100, 108, 115, 122, 128, 132, 136, 138, 132, 125, 118, 108, 98, 88, 80]
+        }
+    };
+
+    // UI Elements
+    const hrSlider = document.getElementById('hr-slider');
+    const controllerVal = document.getElementById('controller-val');
+
+    // Mobile UI
+    const mobileHrVal = document.getElementById('mobile-hr-val');
+    const mobileHrRing = document.getElementById('mobile-hr-ring');
+    const mobileHrIcon = document.getElementById('mobile-hr-icon');
+    const mobileStatusText = document.getElementById('mobile-status-text');
+
+    // Watch UI
+    const watchHrVal = document.getElementById('watch-hr-val');
+    const watchHrIcon = document.getElementById('watch-hr-icon');
+    const watchAlert = document.getElementById('watch-alert');
+    const watchDevice = document.getElementById('watch-device');
+
+    // Desktop UI
+    const chartLiveBar = document.getElementById('chart-live-bar');
+
+    // Patient History Chart instance
+    let patientHrChartInstance = null;
+
+    // Patient View Switching
+    function switchPatientView(view) {
+        // Hide all patient views
+        document.getElementById('patient-history-view').classList.add('hidden');
+        document.getElementById('patient-detail-view').classList.add('hidden');
+        document.querySelector('#view-mobile .flex-grow').classList.remove('hidden');
+        document.querySelector('#view-mobile .flex-grow').nextElementSibling.classList.remove('hidden');
+
+        // Reset nav icons
+        document.getElementById('nav-home').classList.remove('text-indigo-600');
+        document.getElementById('nav-home').classList.add('text-gray-400');
+        document.getElementById('nav-history').classList.remove('text-indigo-600');
+        document.getElementById('nav-history').classList.add('text-gray-400');
+
+        if (view === 'home') {
+            document.querySelector('#view-mobile .flex-grow').classList.remove('hidden');
+            document.querySelector('#view-mobile .flex-grow').nextElementSibling.classList.remove('hidden');
+            document.getElementById('nav-home').classList.add('text-indigo-600');
+            document.getElementById('nav-home').classList.remove('text-gray-400');
+        } else if (view === 'history') {
+            document.getElementById('patient-history-view').classList.remove('hidden');
+            document.getElementById('patient-history-view').classList.add('flex');
+            document.querySelector('#view-mobile .flex-grow').classList.add('hidden');
+            document.querySelector('#view-mobile .flex-grow').nextElementSibling.classList.add('hidden');
+            document.getElementById('nav-history').classList.add('text-indigo-600');
+            document.getElementById('nav-history').classList.remove('text-gray-400');
+        } else if (view === 'detail') {
+            document.getElementById('patient-detail-view').classList.remove('hidden');
+            document.getElementById('patient-detail-view').classList.add('flex');
+            document.querySelector('#view-mobile .flex-grow').classList.add('hidden');
+            document.querySelector('#view-mobile .flex-grow').nextElementSibling.classList.add('hidden');
+        }
+    }
+
+    // Show Patient Exercise Detail with Chart
+    function showPatientDetail(planId) {
+        const plan = planData[planId];
+        if (!plan) return;
+
+        // Update detail view content
+        document.getElementById('patient-detail-title').textContent = plan.title;
+        document.getElementById('patient-detail-duration').textContent = plan.duration;
+        document.getElementById('patient-detail-avg-hr').textContent = plan.avgHr;
+        document.getElementById('patient-detail-min-hr').textContent = plan.minHr;
+        document.getElementById('patient-detail-max-hr').textContent = plan.maxHr;
+        document.getElementById('patient-detail-time-target').textContent = plan.timeTarget;
+        document.getElementById('patient-detail-exceedances').textContent = plan.exceedances;
+
+        // Switch to detail view
+        switchPatientView('detail');
+
+        // Render chart
+        renderPatientHrChart(plan.hrData);
+    }
+
+    // Render Patient HR Chart using Chart.js
+    function renderPatientHrChart(hrData) {
+        const ctx = document.getElementById('patient-hr-chart').getContext('2d');
+
+        // Destroy existing chart
+        if (patientHrChartInstance) {
+            patientHrChartInstance.destroy();
+        }
+
+        // Generate time labels
+        const timeLabels = hrData.map((_, i) => `${i * 2}m`);
+
+        // Color based on HR zones
+        const pointColors = hrData.map(hr => {
+            if (hr < TARGET_MIN) return 'rgba(250, 204, 21, 1)';  // Yellow - below target
+            if (hr >= TARGET_MIN && hr <= TARGET_MAX) return 'rgba(74, 222, 128, 1)';  // Green - target
+            if (hr > TARGET_MAX && hr <= WARNING_MAX) return 'rgba(250, 204, 21, 1)';  // Yellow - warning
+            return 'rgba(248, 113, 113, 1)';  // Red - danger
+        });
+
+        patientHrChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Heart Rate (bpm)',
+                    data: hrData,
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: pointColors,
+                    pointBorderColor: pointColors,
+                    pointRadius: 3,
+                    pointHoverRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        callbacks: {
+                            label: function(context) {
+                                const hr = context.raw;
+                                let zone = '';
+                                if (hr < TARGET_MIN) zone = ' (Below)';
+                                else if (hr >= TARGET_MIN && hr <= TARGET_MAX) zone = ' (Target)';
+                                else if (hr > TARGET_MAX && hr <= WARNING_MAX) zone = ' (Warning)';
+                                else zone = ' (Danger)';
+                                return `HR: ${hr} bpm${zone}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Time',
+                            color: '#6b7280',
+                            font: { size: 10 }
+                        },
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.2)'
+                        },
+                        ticks: {
+                            font: { size: 9 }
+                        }
+                    },
+                    y: {
+                        min: 50,
+                        max: 170,
+                        title: {
+                            display: true,
+                            text: 'HR (bpm)',
+                            color: '#6b7280',
+                            font: { size: 10 }
+                        },
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.2)'
+                        },
+                        ticks: {
+                            font: { size: 9 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Dashboard View Switching
+    function switchDashboardView(view) {
+        // Hide all dashboard views
+        document.querySelectorAll('.dashboard-view').forEach(el => el.classList.add('hidden'));
+
+        // Show selected view
+        document.getElementById('dashboard-' + view + '-view').classList.remove('hidden');
+
+        // Update nav styling
+        document.querySelectorAll('#view-desktop nav a').forEach(el => {
+            el.classList.remove('bg-indigo-600');
+            el.classList.add('text-gray-400');
+        });
+
+        // Highlight current nav item
+        if (view === 'patients') {
+            const patientsNav = document.querySelector('#view-desktop nav a:first-child');
+            patientsNav.classList.add('bg-indigo-600');
+            patientsNav.classList.remove('text-gray-400');
+        } else if (view === 'stats' || view === 'detail' || view === 'newplan') {
+            const statsNav = document.getElementById('nav-global-stats');
+            statsNav.classList.add('bg-indigo-600');
+            statsNav.classList.remove('text-gray-400');
+        }
+    }
+
+    // Switch to New Plan View (Adjust Plan)
+    function switchToNewPlan() {
+        switchDashboardView('newplan');
+    }
+
+    // Exercise Plans Data Storage
+    let exercisePlans = [
+        {
+            id: 1,
+            name: 'Morning Walk',
+            duration: 30,
+            days: ['Monday', 'Wednesday', 'Friday'],
+            description: 'Brisk walking at moderate pace around the neighborhood park'
+        },
+        {
+            id: 2,
+            name: 'Evening Stretch',
+            duration: 15,
+            days: ['Tuesday', 'Thursday'],
+            description: 'Light stretching and breathing exercises'
+        }
+    ];
+
+    // Render current plans list
+    function renderPlansList() {
+        const container = document.getElementById('current-plans-list');
+        const emptyMessage = document.getElementById('no-plans-message');
+        
+        if (exercisePlans.length === 0) {
+            container.classList.add('hidden');
+            emptyMessage.classList.remove('hidden');
+            return;
+        }
+        
+        container.classList.remove('hidden');
+        emptyMessage.classList.add('hidden');
+        
+        container.innerHTML = exercisePlans.map(plan => `
+            <div class="border border-gray-200 rounded-lg p-4 hover:border-indigo-300 transition">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h4 class="font-medium text-gray-800">${plan.name}</h4>
+                        <p class="text-sm text-gray-500 mt-1">${plan.duration} minutes | ${plan.days.join(', ')}</p>
+                        <p class="text-xs text-gray-400 mt-1">${plan.description || 'No description provided'}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="editPlan(${plan.id})" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">Edit</button>
+                        <button onclick="deletePlan(${plan.id})" class="text-red-500 hover:text-red-700 text-sm font-medium">Delete</button>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Add new exercise plan
+    function addExercisePlan() {
+        const name = document.getElementById('plan-name-input').value.trim();
+        const duration = document.getElementById('plan-duration-input').value;
+        const desc = document.getElementById('plan-desc-input').value.trim();
+        
+        // Get selected days
+        const dayCheckboxes = document.querySelectorAll('input[name="exercise-day"]:checked');
+        const days = Array.from(dayCheckboxes).map(cb => cb.value);
+        
+        // Validation
+        if (!name) {
+            alert('Please enter a plan name');
+            return;
+        }
+        if (!duration || parseInt(duration) < 5) {
+            alert('Please enter a valid duration (minimum 5 minutes)');
+            return;
+        }
+        if (days.length === 0) {
+            alert('Please select at least one exercise day');
+            return;
+        }
+        
+        // Create new plan
+        const newPlan = {
+            id: Date.now(),
+            name: name,
+            duration: parseInt(duration),
+            days: days,
+            description: desc
+        };
+        
+        exercisePlans.push(newPlan);
+        renderPlansList();
+        clearPlanForm();
+        
+        // Show success feedback
+        showToast('Exercise plan added successfully!');
+    }
+
+    // Clear plan form
+    function clearPlanForm() {
+        document.getElementById('plan-name-input').value = '';
+        document.getElementById('plan-duration-input').value = '';
+        document.getElementById('plan-desc-input').value = '';
+        document.querySelectorAll('input[name="exercise-day"]').forEach(cb => cb.checked = false);
+    }
+
+    // Edit plan (pre-fill form with existing data)
+    function editPlan(planId) {
+        const plan = exercisePlans.find(p => p.id === planId);
+        if (!plan) return;
+        
+        document.getElementById('plan-name-input').value = plan.name;
+        document.getElementById('plan-duration-input').value = plan.duration;
+        document.getElementById('plan-desc-input').value = plan.description || '';
+        
+        // Set day checkboxes
+        document.querySelectorAll('input[name="exercise-day"]').forEach(cb => {
+            cb.checked = plan.days.includes(cb.value);
+        });
+        
+        // Remove the plan being edited (will be re-added on save)
+        exercisePlans = exercisePlans.filter(p => p.id !== planId);
+        renderPlansList();
+        
+        // Scroll to form
+        document.getElementById('plan-name-input').focus();
+    }
+
+    // Delete plan
+    function deletePlan(planId) {
+        if (confirm('Are you sure you want to delete this exercise plan?')) {
+            exercisePlans = exercisePlans.filter(p => p.id !== planId);
+            renderPlansList();
+            showToast('Exercise plan deleted');
+        }
+    }
+
+    // Save all changes (heart rate range + plans)
+    function savePatientPlan() {
+        const hrMin = parseInt(document.getElementById('hr-min-input').value);
+        const hrMax = parseInt(document.getElementById('hr-max-input').value);
+        
+        // Validation
+        if (hrMin < 60 || hrMin > 150) {
+            alert('Minimum heart rate must be between 60 and 150 bpm');
+            return;
+        }
+        if (hrMax < 80 || hrMax > 180) {
+            alert('Maximum heart rate must be between 80 and 180 bpm');
+            return;
+        }
+        if (hrMin >= hrMax) {
+            alert('Minimum heart rate must be less than maximum heart rate');
+            return;
+        }
+        
+        // Here you would typically send this data to a server
+        console.log('Saving patient plan:', {
+            hrMin: hrMin,
+            hrMax: hrMax,
+            plans: exercisePlans
+        });
+        
+        // Update global target values for this session
+        TARGET_MIN = hrMin;
+        TARGET_MAX = hrMax;
+        
+        showToast('All changes saved successfully!');
+        
+        // Return to patient view
+        setTimeout(() => {
+            switchDashboardView('patients');
+        }, 1000);
+    }
+
+    // Update HR range display when inputs change
+    function updateHrRangeDisplay() {
+        const hrMin = document.getElementById('hr-min-input').value;
+        const hrMax = document.getElementById('hr-max-input').value;
+        document.getElementById('display-hr-range').textContent = `${hrMin} - ${hrMax}`;
+    }
+
+    // Toast notification helper
+    function showToast(message) {
+        // Remove existing toast
+        const existingToast = document.querySelector('.toast-notification');
+        if (existingToast) existingToast.remove();
+        
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification fixed bottom-6 right-6 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg z-50 flex items-center animate-pulse';
+        toast.innerHTML = `<i class="fa-solid fa-check-circle mr-2"></i>${message}`;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    // Initialize heart rate range display updates
+    document.addEventListener('DOMContentLoaded', function() {
+        const hrMinInput = document.getElementById('hr-min-input');
+        const hrMaxInput = document.getElementById('hr-max-input');
+        
+        if (hrMinInput) {
+            hrMinInput.addEventListener('input', updateHrRangeDisplay);
+        }
+        if (hrMaxInput) {
+            hrMaxInput.addEventListener('input', updateHrRangeDisplay);
+        }
+        
+        // Initial render of plans list
+        renderPlansList();
+    });
+
+    // Show Plan Detail with Chart
+    function showPlanDetail(planId) {
+        const plan = planData[planId];
+        if (!plan) return;
+
+        // Update detail view content
+        document.getElementById('detail-plan-title').textContent = plan.title;
+        document.getElementById('detail-plan-info').textContent = `Patient: ${plan.patient} | Date: ${plan.date}`;
+        document.getElementById('detail-patient').textContent = plan.patient;
+        document.getElementById('detail-type').textContent = plan.type;
+        document.getElementById('detail-duration').textContent = plan.duration;
+        document.getElementById('detail-avg-hr').textContent = plan.avgHr;
+        document.getElementById('detail-min-hr').textContent = plan.minHr;
+        document.getElementById('detail-max-hr').textContent = plan.maxHr;
+        document.getElementById('detail-time-target').textContent = plan.timeTarget;
+        document.getElementById('detail-exceedances').textContent = plan.exceedances;
+
+        // Switch to detail view
+        switchDashboardView('detail');
+
+        // Render chart
+        renderHrChart(plan.hrData);
+    }
+
+    // Render HR Chart using Chart.js
+    function renderHrChart(hrData) {
+        const ctx = document.getElementById('hr-chart').getContext('2d');
+
+        // Destroy existing chart
+        if (hrChartInstance) {
+            hrChartInstance.destroy();
+        }
+
+        // Generate time labels
+        const timeLabels = hrData.map((_, i) => `${i * 2}m`);
+
+        // Color based on HR zones
+        const backgroundColors = hrData.map(hr => {
+            if (hr < TARGET_MIN) return 'rgba(250, 204, 21, 0.8)';  // Yellow - below target
+            if (hr >= TARGET_MIN && hr <= TARGET_MAX) return 'rgba(74, 222, 128, 0.8)';  // Green - target
+            if (hr > TARGET_MAX && hr <= WARNING_MAX) return 'rgba(250, 204, 21, 0.8)';  // Yellow - warning
+            return 'rgba(248, 113, 113, 0.8)';  // Red - danger
+        });
+
+        hrChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: timeLabels,
+                datasets: [{
+                    label: 'Heart Rate (bpm)',
+                    data: hrData,
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: backgroundColors,
+                    pointBorderColor: backgroundColors,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 14 },
+                        bodyFont: { size: 12 },
+                        callbacks: {
+                            label: function(context) {
+                                const hr = context.raw;
+                                let zone = '';
+                                if (hr < TARGET_MIN) zone = ' (Below Target)';
+                                else if (hr >= TARGET_MIN && hr <= TARGET_MAX) zone = ' (On Target)';
+                                else if (hr > TARGET_MAX && hr <= WARNING_MAX) zone = ' (Warning)';
+                                else zone = ' (Danger)';
+                                return `HR: ${hr} bpm${zone}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Time',
+                            color: '#6b7280'
+                        },
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.2)'
+                        }
+                    },
+                    y: {
+                        min: 50,
+                        max: 170,
+                        title: {
+                            display: true,
+                            text: 'Heart Rate (bpm)',
+                            color: '#6b7280'
+                        },
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.2)'
+                        },
+                        annotations: {
+                            targetZone: {
+                                type: 'box',
+                                yMin: TARGET_MIN,
+                                yMax: TARGET_MAX,
+                                backgroundColor: 'rgba(74, 222, 128, 0.1)',
+                                borderColor: 'rgba(74, 222, 128, 0.5)',
+                                borderWidth: 1,
+                                label: {
+                                    display: true,
+                                    content: 'Target Zone',
+                                    position: 'start'
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Tab Switching Logic
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(el => {
+            el.classList.remove('bg-white', 'text-indigo-600');
+            el.classList.add('text-white', 'hover:bg-indigo-700');
+        });
+
+        document.getElementById('view-' + tabId).classList.add('active');
+        const activeBtn = document.getElementById('btn-' + tabId);
+        activeBtn.classList.remove('text-white', 'hover:bg-indigo-700');
+        activeBtn.classList.add('bg-white', 'text-indigo-600');
+
+        // Show/hide HR controller based on current view
+        const hrController = document.getElementById('hr-controller');
+        if (tabId === 'desktop') {
+            hrController.classList.add('hidden');
+        } else {
+            hrController.classList.remove('hidden');
+        }
+
+        // Reset dashboard to patients view when switching to desktop
+        if (tabId === 'desktop') {
+            switchDashboardView('patients');
+        }
+
+        // Reset red zone timer when switching tabs
+        if (tabId !== 'watch') {
+            clearRedZoneTimer();
+            hideEmergencyModal();
+        }
+    }
+
+    // Modal Toggle
+    function toggleModal(show) {
+        const modal = document.getElementById('symptom-modal');
+        if(show) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        } else {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    // Smart Watch Emergency Alert System
+    let redZoneStartTime = null;
+    let redZoneTimer = null;
+    const RED_ZONE_DURATION = 3000; // 3 seconds in milliseconds
+
+    // Emergency Modal Control
+    function showEmergencyModal() {
+        const modal = document.getElementById('watch-emergency-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function hideEmergencyModal() {
+        const modal = document.getElementById('watch-emergency-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    // Handle Emergency Response Button Clicks
+    function handleEmergencyResponse(response) {
+        hideEmergencyModal();
+        
+        if (response === 'emergency') {
+            // User requested emergency rescue
+            alert('Emergency rescue team is on their way. Please stay calm and take deep breaths!');
+            console.log('Emergency rescue requested');
+        } else if (response === 'feelGood') {
+            // User said they feel fine
+            console.log('User confirmed they feel good');
+        }
+        
+        // Reset the red zone timer
+        redZoneStartTime = null;
+        if (redZoneTimer) {
+            clearTimeout(redZoneTimer);
+            redZoneTimer = null;
+        }
+    }
+
+    // Heart Rate Update Logic (Colors & Warnings)
+    function updateHeartRate(val) {
+        const hr = parseInt(val);
+        const isWatchView = document.getElementById('view-watch').classList.contains('active');
+
+        // Update Text
+        controllerVal.innerText = hr;
+        mobileHrVal.innerText = hr;
+        watchHrVal.innerText = hr;
+
+        // Clear old classes
+        mobileHrRing.classList.remove('border-green-400', 'border-yellow-400', 'border-red-400');
+        mobileHrIcon.classList.remove('text-green-500', 'text-yellow-500', 'text-red-500');
+        mobileStatusText.classList.remove('text-green-600', 'text-yellow-600', 'text-red-600');
+
+        watchHrVal.classList.remove('text-green-400', 'text-yellow-400', 'text-red-400');
+        watchHrIcon.classList.remove('text-green-500', 'text-yellow-500', 'text-red-500');
+        watchDevice.classList.remove('vibrating');
+
+        if (hr < TARGET_MIN) {
+            // Below Target (Yellow)
+            mobileHrRing.classList.add('border-yellow-400');
+            mobileHrIcon.classList.add('text-yellow-500');
+            mobileStatusText.classList.add('text-yellow-600');
+            mobileStatusText.innerText = "Low HR";
+
+            watchHrVal.classList.add('text-yellow-400');
+            watchHrIcon.classList.add('text-yellow-500');
+            watchAlert.classList.add('hidden');
+            watchAlert.classList.remove('flex');
+
+            // Clear red zone timer when leaving danger zone
+            clearRedZoneTimer();
+
+        } else if (hr >= TARGET_MIN && hr <= TARGET_MAX) {
+            // On Target (Green)
+            mobileHrRing.classList.add('border-green-400');
+            mobileHrIcon.classList.add('text-green-500');
+            mobileStatusText.classList.add('text-green-600');
+            mobileStatusText.innerText = "On Target - Safe";
+
+            watchHrVal.classList.add('text-green-400');
+            watchHrIcon.classList.add('text-green-500');
+            watchAlert.classList.add('hidden');
+            watchAlert.classList.remove('flex');
+
+            // Clear red zone timer when leaving danger zone
+            clearRedZoneTimer();
+
+        } else if (hr > TARGET_MAX && hr <= WARNING_MAX) {
+            // Warning Zone (Yellow)
+            mobileHrRing.classList.add('border-yellow-400');
+            mobileHrIcon.classList.add('text-yellow-500');
+            mobileStatusText.classList.add('text-yellow-600');
+            mobileStatusText.innerText = "Near Limit - Caution";
+
+            watchHrVal.classList.add('text-yellow-400');
+            watchHrIcon.classList.add('text-yellow-500');
+            watchAlert.classList.add('hidden');
+            watchAlert.classList.remove('flex');
+
+            // Clear red zone timer when leaving danger zone
+            clearRedZoneTimer();
+
+        } else {
+            // Danger Zone (Red)
+            mobileHrRing.classList.add('border-red-400');
+            mobileHrIcon.classList.add('text-red-500');
+            mobileStatusText.classList.add('text-red-600');
+            mobileStatusText.innerText = "High HR-Slow down!";
+
+            watchHrVal.classList.add('text-red-400');
+            watchHrIcon.classList.add('text-red-500');
+            // Trigger Watch Vibration & Banner
+            watchAlert.classList.remove('hidden');
+            watchAlert.classList.add('flex');
+            watchDevice.classList.add('vibrating');
+
+            // Start red zone timer if not already started
+            startRedZoneTimer();
+        }
+
+        // Update Dashboard HR Chart
+        updateDashboardHrChart(hr);
+    }
+
+    // Clear Red Zone Timer
+    function clearRedZoneTimer() {
+        redZoneStartTime = null;
+        if (redZoneTimer) {
+            clearTimeout(redZoneTimer);
+            redZoneTimer = null;
+        }
+    }
+
+    // Start Red Zone Timer
+    function startRedZoneTimer() {
+        // If already timing, don't restart
+        if (redZoneStartTime !== null) return;
+
+        // Check if modal is already showing
+        const modal = document.getElementById('watch-emergency-modal');
+        if (!modal.classList.contains('hidden')) return;
+
+        // Start tracking red zone duration
+        redZoneStartTime = Date.now();
+
+        // Set timer to show modal after 3 seconds
+        redZoneTimer = setTimeout(() => {
+            // Only show modal if still in red zone and modal is not already visible
+            if (!modal.classList.contains('hidden')) return;
+            
+            // Verify we're still in danger zone
+            const currentHr = parseInt(hrSlider.value);
+            if (currentHr > WARNING_MAX) {
+                showEmergencyModal();
+            }
+            // Reset tracking
+            redZoneStartTime = null;
+            redZoneTimer = null;
+        }, RED_ZONE_DURATION);
+    }
+
+    // Event Listener for Slider
+    hrSlider.addEventListener('input', (e) => {
+        updateHeartRate(e.target.value);
+    });
+
+    // Initialize Dashboard HR Chart
+    function initDashboardHrChart() {
+        const ctx = document.getElementById('dashboard-hr-chart');
+        if (!ctx) return;
+
+        if (dashboardHrChartInstance) {
+            dashboardHrChartInstance.destroy();
+        }
+
+        dashboardHrChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dashboardTimeLabels,
+                datasets: [{
+                    label: 'Heart Rate',
+                    data: dashboardHrData,
+                    borderColor: '#6366f1',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: dashboardHrData.map(hr => {
+                        if (hr >= TARGET_MIN && hr <= TARGET_MAX) return '#4ade80';
+                        if (hr > TARGET_MAX && hr <= WARNING_MAX) return '#fbbf24';
+                        return '#f87171';
+                    }),
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        padding: 10,
+                        callbacks: {
+                            label: function(context) {
+                                return context.raw + ' bpm';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 9 }, color: '#9ca3af' }
+                    },
+                    y: {
+                        min: 60,
+                        max: 170,
+                        grid: { color: '#e5e7eb' },
+                        ticks: { font: { size: 9 }, color: '#9ca3af' }
+                    }
+                }
+            }
+        });
+    }
+
+    // Update Dashboard HR Chart when HR changes
+    function updateDashboardHrChart(hr) {
+        if (!dashboardHrChartInstance) return;
+
+        dashboardHrData.shift();
+        dashboardHrData.push(parseInt(hr));
+        dashboardHrChartInstance.data.datasets[0].pointBackgroundColor = dashboardHrData.map(val => {
+            if (val >= TARGET_MIN && val <= TARGET_MAX) return '#4ade80';
+            if (val > TARGET_MAX && val <= WARNING_MAX) return '#fbbf24';
+            return '#f87171';
+        });
+        dashboardHrChartInstance.update('none');
+    }
+
+    // Init
+    updateHeartRate(hrSlider.value);
+    document.getElementById('hr-controller').classList.remove('hidden');
+    initDashboardHrChart();
+
+</script>
+</body>
+</html>
